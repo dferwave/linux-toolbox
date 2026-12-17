@@ -1,5 +1,25 @@
 #!/usr/bin/env bash
+#
+# ISO modification script for Debian-based OS's to support 32-bit UEFI
+#
 set -euo pipefail
+
+function help() {
+  echo "Usage: $(basename "${0}") -STEP_NUM [STEP_ARGS]"
+  echo '  -x: Enable debug mode'
+  echo '  -h: Display this message'
+  echo 'Step Numbers:'
+  echo '  -1: N/A'
+  echo '  -2: -c CUBIC_ROOT [-e EFI]'
+  echo '  -3: -i ISO [-o ISO_OUT] [-e EFI]'
+  echo '  -4: -i ISO'
+  echo '  -5: N/A'
+  echo 'Step Arguments:'
+  echo '  -c CUBIC_ROOT : Root directory of virtual filesystem used by CUBIC (e.g., /path/to/tmp-cubic-dir/custom-root)'
+  echo '  -e EFI        : EFI-IA32 binary filepath (e.g., /path/to/bootia32.efi)'
+  echo '  -i ISO        : ISO filepath (e.g., /path/to/debian.iso)'
+  echo '  -o ISO_OUT    : ISO filepath (e.g., /path/to/debian-mixed-uefi.iso)'
+}
 
 # Constants
 EFI_CUBIC='/root/bootia32.efi'
@@ -14,7 +34,7 @@ declare -i DEBUG=0
 
 # Parse arguments
 declare -i OPTIND=1
-while getopts 'c:e:i:o:1234x' opt; do
+while getopts 'c:e:i:o:12345hx' opt; do
   case "$opt" in
   c) CUBIC_ROOT="$OPTARG" ;;
   e) EFI="$OPTARG" ;;
@@ -24,14 +44,22 @@ while getopts 'c:e:i:o:1234x' opt; do
   2) STEP=2 ;;
   3) STEP=3 ;;
   4) STEP=4 ;;
+  5) STEP=5 ;;
+  h)
+    help
+    exit 0
+    ;;
   x) DEBUG=1 ;;
-  *) exit 1 ;;
+  *)
+    help
+    exit 1
+    ;;
   esac
 done
 
 # Verify parameters
 case "$STEP" in
-1)
+1 | 5)
   if [[ "$(id -u)" != '0' ]]; then
     echo 'Error: Must be run as root' >&2
     exit 1
@@ -68,9 +96,11 @@ case "$STEP" in
   ;;
 esac
 
+# Get EFI-IA32 Debian packages, Build EFI-IA32 binary
 function get_ia32_pkgs() {
   local apt_sources='/etc/apt/sources.list'
-  local apt_sources_bak="${HOME}/$(basename "$apt_sources")"
+  local apt_sources_bak
+  apt_sources_bak="${HOME}/$(basename "$apt_sources")"
   local tmp_apt_sources="${apt_sources}.d/debian.sources"
 
   cp -v /usr/share/doc/apt/examples/debian.sources "$tmp_apt_sources"
@@ -104,7 +134,7 @@ menuentry "LINUX_PRETTY_NAME" {
   initrd /live/initrd.xz
 }
 EOF
-  #configfile /boot/grub/grub.cfg
+  #shellcheck disable=SC1091
   source /etc/os-release
   sed -i "s|LINUX_PRETTY_NAME|${PRETTY_NAME}|" /tmp/grub.cfg
 
@@ -118,6 +148,7 @@ EOF
   file "$EFI_CUBIC"
 }
 
+# Extract EFI-IA32 binary before CUBIC session ends
 function get_ia32_bin() {
   sudo cp -v "${CUBIC_ROOT}${EFI_CUBIC}" "$EFI"
   sudo find "${CUBIC_ROOT}$(dirname "$EFI_CUBIC")/" -type f -delete
@@ -127,12 +158,14 @@ function get_ia32_bin() {
   file "$EFI"
 }
 
+# Rebuild CUBIC-updated ISO
 function iso_rebuild() {
   sudo apt-get update
   sudo apt-get install -y --no-install-recommends \
     xorriso mtools dosfstools
 
-  local work_dir="$(mktemp -d)"
+  local work_dir
+  work_dir="$(mktemp -d)"
   trap 'rm -rvf "'"$work_dir"'"' EXIT
 
   iso_verify
@@ -185,6 +218,7 @@ function iso_rebuild() {
   iso_verify "$ISO_OUT"
 }
 
+# Verify ISO
 function iso_verify() {
   local iso="${1:-${ISO}}"
 
@@ -196,10 +230,25 @@ function iso_verify() {
     -report_system_area plain
 
   fdisk -l "$iso"
-  local -i efi_start_sector="$(LC_ALL=C fdisk -l -o Start,Id "$iso" | awk 'tolower($2)=="ef" {print $1; exit}')"
+  local -i efi_start_sector
+  efi_start_sector="$(LC_ALL=C fdisk -l -o Start,Id "$iso" | awk 'tolower($2)=="ef" {print $1; exit}')"
   mdir -i "${iso}@@$((efi_start_sector * 512))" '::/EFI/boot'
 }
 
+# Finish installation
+function install_finish() {
+  if [[ "$(cat /sys/firmware/efi/fw_platform_size)" != '32' ]]; then
+    echo 'Error: MUST ONLY be run on the mixed-mode system!' >&2
+    return 1
+  fi
+
+  apt-get purge grub-efi-amd64 shim-signed
+  apt-get purge --allow-remove-essential grub-efi-amd64-signed
+  apt-get autoremove -y
+  reboot
+}
+
+# Main function
 function main() {
   if ((DEBUG)); then
     set -x
@@ -210,6 +259,7 @@ function main() {
   2) get_ia32_bin ;;
   3) iso_rebuild ;;
   4) iso_verify ;;
+  5) install_finish ;;
   *) ;;
   esac
 }

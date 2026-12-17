@@ -16,6 +16,10 @@ According to Debian documentation, there is [support for these mixed-mode system
 > [!NOTE]
 > There does appear to be a viable (albeit not advisable) option to enable secure boot on mixed-mode systems, see [revert commit in Debian release notes repository](https://salsa.debian.org/ddp-team/release-notes/-/commit/8aec04ef6e07a1b7c3cb43042d86d950f6d2b89c) and [Debian documentation regarding multi-arch](https://wiki.debian.org/Multiarch) for more information. This tool does not attempt this.
 
+<!-- CUBIC (Optional) -->
+> [!NOTE]
+> [CUBIC](https://github.com/PJ-Singh-001/Cubic/wiki) is a GUI tool for ISO surgery that is used due to previous knowledge thereof, but may likely be replaced by manually extracting the ISO filesystem into a directory, running a chroot terminal in said directory, and then rebuilding the ISO file accordingly.
+
 #### Step 1 - Get EFI-IA32 Packages and Binary
 
 In the [CUBIC virtual environment](https://github.com/PJ-Singh-001/Cubic/wiki/Terminal-Page), install GRUB packages for EFI-IA32 and build an intermediate EFI-IA32 binary with a simple GRUB configuration which will likely be updated during installation (automatically, if using a graphical installer in ISO) and [installation completion](#step-5---complete-installation) (system package tidy).
@@ -44,7 +48,7 @@ sudo ./debian-iso-ia32.sh -2 -c /path/to/tmp-cubic-dir/custom-root
 Continue with and finish CUBIC process.
 
 > [!TIP]
-> Since the extracted files from the original ISO are no longer needed after CUBIC generates the updated ISO, check the "Delete all project files..." checkbox in the [CUBIC Finish Page](https://github.com/PJ-Singh-001/Cubic/wiki/Finish-Page).
+> Since the extracted files from the original ISO are no longer needed after CUBIC generates the updated ISO, check the "Delete all project files..." checkbox in the [CUBIC Finish Page](https://github.com/PJ-Singh-001/Cubic/wiki/Finish-Page). Alternatively, delete it manually at your convenience.
 
 #### Step 3 - Build Final ISO
 

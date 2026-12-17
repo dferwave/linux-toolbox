@@ -12,11 +12,11 @@ According to Debian documentation, there is [support for these mixed-mode system
 
 > For more information, see [Debian forums](https://forums.debian.net/viewtopic.php?t=166098), the [Debian Live ISO contents](https://cdimage.debian.org/debian-cd/current-live/amd64/iso-hybrid/) (which no longer contain `/EFI/boot/bootia32.efi`), or check yourself that USBs (with Debian 13 Live ISOs) are unusable to mixed-mode systems.
 
-<!-- UEFI 32-bit Secure Boot may be possible -->
+<!-- Secure Boot (viable but not advisable) -->
 > [!NOTE]
-> There does appear to be a viable (albeit not advisable) option to enable secure boot on mixed-mode systems, see [revert commit in Debian release notes repository](https://salsa.debian.org/ddp-team/release-notes/-/commit/8aec04ef6e07a1b7c3cb43042d86d950f6d2b89c) and [Debian documentation regarding multi-arch](https://wiki.debian.org/Multiarch) for more information. This tool does not attempt this.
+> Installations using the resulting ISO should be done on systems with the secure boot option, if any, disabled. While there does appear to be a viable option to enable secure boot on mixed-mode systems, it does not appear to be advisable, see [revert commit in Debian release notes repository](https://salsa.debian.org/ddp-team/release-notes/-/commit/8aec04ef6e07a1b7c3cb43042d86d950f6d2b89c) and [Debian documentation regarding multi-arch](https://wiki.debian.org/Multiarch) for more information. This tool does not attempt this.
 
-<!-- CUBIC (Optional) -->
+<!-- CUBIC (optional) -->
 > [!NOTE]
 > [CUBIC](https://github.com/PJ-Singh-001/Cubic/wiki) is a GUI tool for ISO surgery that is used due to previous knowledge thereof, but may likely be replaced by manually extracting the ISO filesystem into a directory, running a chroot terminal in said directory, and then rebuilding the ISO file accordingly.
 
